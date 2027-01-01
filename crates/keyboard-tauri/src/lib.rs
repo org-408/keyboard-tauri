@@ -53,7 +53,7 @@ pub fn platform() -> &'static str {
   }
 }
 
-/// Access to the plugin from Rust (`app.keyboard()()`)
+/// Access to the plugin from Rust (`app.keyboard()`)
 pub trait KeyboardExt<R: Runtime> {
   fn keyboard(&self) -> &Keyboard<R>;
 }
