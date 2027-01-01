@@ -1,7 +1,7 @@
 # Technical notes
 
-Decisions of the port and what differs from the Capacitor plugin. Nothing here has been checked on a device or a
-simulator yet; what was read in which source, and what the unit tests cover, is said at each point.
+Decisions of the port and what differs from the Capacitor plugin. What was read in which source, what the unit tests cover,
+and what was seen on an emulator or a simulator, is said at each point.
 
 ## The rule
 
@@ -29,7 +29,7 @@ Everything that is specific to Tauri, to an OS version or to a WebView version s
 | --- | --- | --- |
 | `SystemBars.java` | Without the style and visibility of the bars, which also set the decor view's background color | Not this plugin's subject |
 | `SystemBars.java` | `\|\| bridge.isKeyboardOverlay()` where it asks for `adjustNothing` | Android 10 and earlier, below |
-| `SystemBars.java` | The padding goes on `android.R.id.content`, `bridge.pageRoot` | The decor view also lays out the backgrounds of the system bars. Padded, it pushes them over the page: seen on an emulator (Android 17, WebView 134, three-button navigation, `enableEdgeToEdge()` as in Tauri's template) as a white veil over the last 48dp. Not the views between the two: they fit the system windows themselves and set their padding back to 0 (tried, same emulator) |
+| `SystemBars.java` | The padding goes on `android.R.id.content`, `bridge.pageRoot` | The decor view also lays out the backgrounds of the system bars. Padded, it pushes them over the page: seen on an emulator (Android 16, WebView 134, three-button navigation, `enableEdgeToEdge()` as in Tauri's template) as a white veil over the last 48dp. Not the views between the two: they fit the system windows themselves and set their padding back to 0 (tried, same emulator) |
 | `KeyboardPlugin.java` | With `androidResize: "none"`, `keyboardHeight` is `bridge.coveredHeight`: less what the page already leaves free at the bottom | Android counts from the bottom of the window. A page padded for an old WebView ends above the navigation bar, and moving the input up by the whole height left a 48dp gap |
 | `SystemBars.java` | The warning about `resizeOnFullScreen` names `tauri.conf.json` | |
 | `Keyboard.java` | The listener on `android.R.id.content` is not set when `SystemBars` is there | Conflicts, below |
@@ -119,9 +119,19 @@ listener. Its job is done here, and it has to step aside in an app that uses thi
 - An app needs `serde_json` in `src-tauri/Cargo.toml` as soon as `tauri.conf.json` configures any plugin: `generate_context!`
   refers to it. Tauri's app template has it.
 
+## Checked
+
+With the tester app, 2027-01-01, opening and closing the keyboard by tapping the input:
+
+- Android emulator (Android 16, WebView 134, three-button navigation): without `androidResize` the page shrinks
+  (`innerHeight` 842 to 554) and the input sits on the keyboard. With `"none"` the page keeps its size, `visualViewport.offsetTop`
+  stays 0, and moving the input up by `keyboardHeight` (288) puts it at the same place. Each event comes once.
+- iOS 27.2 simulator (iPhone): `native` shrinks the page (874 to 538). `none` leaves it, and iOS does not push it up. No
+  accessory bar. Each event comes once, with 336.
+
 ## Not checked
 
-- Anything on a device, an emulator or a simulator: the events and heights, the resize modes, the accessory bar and the
-  keyboard style (both replace methods of WebKit's private classes, as upstream does), iPad (the QuickType bar, Stage
-  Manager), the backdrop color, a recreated activity, Android 10 and earlier.
+- A real device; WebView 140 or later (only `InsetsTest`); gesture navigation; Android 10 and earlier; an activity created
+  again; iPad (the QuickType bar, Stage Manager); the keyboard style, the accessory bar turned on, `setScroll`, the `body`
+  and `ionic` modes, the backdrop color.
 - The Swift unit tests (`ios/Tests`) have not been compiled or run. The plugin itself is compiled in the tester app.
