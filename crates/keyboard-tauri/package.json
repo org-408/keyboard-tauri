@@ -1,0 +1,43 @@
+{
+  "name": "keyboard-tauri",
+  "version": "0.1.0",
+  "description": "The on-screen keyboard for Tauri 2 on iOS and Android: a port of @capacitor/keyboard",
+  "license": "MIT AND Apache-2.0",
+  "author": "org-408",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/org-408/keyboard-tauri.git",
+    "directory": "crates/keyboard-tauri"
+  },
+  "keywords": [
+    "tauri",
+    "tauri-plugin",
+    "keyboard",
+    "safe-area",
+    "ios",
+    "android"
+  ],
+  "type": "module",
+  "main": "./dist-js/index.js",
+  "types": "./dist-js/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist-js/index.d.ts",
+      "import": "./dist-js/index.js"
+    }
+  },
+  "files": [
+    "dist-js",
+    "README.md",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.12.0"
+  }
+}

@@ -1,0 +1,16 @@
+keyboard-tauri
+Copyright (c) 2026 org-408
+
+This product is a port of the following software to Tauri 2. It is not affiliated with or endorsed by its authors.
+
+1. @capacitor/keyboard 9.0.0 (https://github.com/ionic-team/capacitor-keyboard)
+   Copyright 2020-present Ionic. MIT License (the text is in LICENSE).
+
+   Its iOS source, ios/Sources/KeyboardPlugin/Keyboard.m, has its own header: "Licensed to the Apache Software
+   Foundation (ASF) under one or more contributor license agreements", Apache License, Version 2.0 (the text is in
+   LICENSE-APACHE). ios/Sources/KeyboardTauri/KeyboardPlugin.swift of this crate is that file rewritten in Swift, with
+   the Capacitor bridge replaced by Tauri's, and stays under that license. Upstream's package has no NOTICE file.
+
+2. @capacitor/android 9.0.0 (https://github.com/ionic-team/capacitor): SystemBars.java and its test, without the parts
+   that set the style and visibility of the system bars.
+   Copyright (c) 2017-present Drifty Co. MIT License (the text is in LICENSE).

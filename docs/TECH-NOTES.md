@@ -1,0 +1,125 @@
+# Technical notes
+
+Decisions of the port and what differs from the Capacitor plugin. Nothing here has been checked on a device or a
+simulator yet; what was read in which source, and what the unit tests cover, is said at each point.
+
+## The rule
+
+An app does three things: registers the plugin (with its permission), configures it in `tauri.conf.json`, and imports it.
+Everything that is specific to Tauri, to an OS version or to a WebView version stays in the plugin.
+`__tests__/appSurface.test.ts` keeps the tester app to that.
+
+## Bridge
+
+- **Commands, listeners, rejections, channels**: as in the sibling plugins (admob-tauri, purchases-tauri, firebase-tauri).
+  Rust passes the arguments through; `notifyListeners` is Tauri's `trigger`; a rejection travels as a marked result
+  (`__keyboardTauriRejection`) because Tauri's bridges do not keep one whole (`src/error.rs`).
+- **Window events**: upstream's `triggerWindowJSEvent` calls `window.Capacitor.triggerEvent`. There is no such object here, so
+  the script does what that function does (`createEvent` in Capacitor's `core/native-bridge.ts`).
+- **Android**: upstream's `Keyboard.java`, `KeyboardPlugin.java` and `SystemBars.java` keep their package names. What they use
+  of Capacitor is in `com.org408.keyboard.tauri` (`Bridge`, `Plugin`, `PluginConfig`, `PluginCall`, ...), so only the imports
+  differ, plus the lines marked `keyboard-tauri`. `apiParity` compares them with the npm packages line by line.
+- **iOS**: `Keyboard.m` is rewritten in Swift with its function names, order and marks. `apiParity` checks names and order.
+- **Configuration**: upstream reads two sections, `Keyboard` and `SystemBars`. They are one here; the names do not overlap
+  once the bars' `style` and `hidden` are left out.
+
+## Changes to upstream's native code
+
+| Where | Change | Why |
+| --- | --- | --- |
+| `SystemBars.java` | Without the style and visibility of the bars, which also set the decor view's background color | Not this plugin's subject |
+| `SystemBars.java` | `\|\| bridge.isKeyboardOverlay()` where it asks for `adjustNothing` | Android 10 and earlier, below |
+| `SystemBars.java` | The warning about `resizeOnFullScreen` names `tauri.conf.json` | |
+| `Keyboard.java` | The listener on `android.R.id.content` is not set when `SystemBars` is there | Conflicts, below |
+| `Keyboard.m` | `autoBackdropColor: "auto"` uses `backgroundColor` of the first window of `tauri.conf.json` | It is what Capacitor's `backgroundColor` is in Tauri. The Rust side sends it at startup |
+| `Keyboard.m` | `ios.scrollEnabled` counts as `true` | Capacitor's default; Tauri has no such setting |
+| `Keyboard.m` | The plugin stays with the first web view | Tauri calls `load` again for each further one |
+| both | `execute` runs on the main thread, not on a plugin thread (Android) | The insets listener is there before the window's first insets |
+
+## Android: `onPageCommitVisible`
+
+`SystemBars` looks for `viewport-fit=cover` in the page when a new document becomes visible
+(`WebViewClient.onPageCommitVisible`). Neither Tauri nor wry passes that on, and a plugin cannot replace wry's client.
+
+Chromium makes that callback itself from two things (`AwWebContentsObserver.didFinishNavigationInPrimaryMainFrame`): when a
+navigation commits, it posts a visual state callback, and when that one completes it calls `onPageCommitVisible`. Both are
+available here. The commit arrives as `doUpdateVisitedHistory`, which Tauri gives to plugins as `onWebViewHistoryChanged`
+(**from Tauri 2.13, hence the minimum version**), and `WebView.postVisualStateCallback` is public.
+
+- A reload and a navigation to another page pass through it, so the page is read again and the CSS variables are set again.
+- It also runs for `pushState` and fragments, where upstream's does not. The page's viewport tag is then read once more.
+- Not used: Tauri's `on_page_load`. Its `Started` can come before the commit when the page itself navigates
+  (`pageStartedOnCommitEnabled` in the same file), so the old document would be read, and `Finished` waits for every resource.
+
+## Android: an activity created again
+
+Rotation does not create the activity again (Tauri's manifest lists it in `configChanges`), but for example a change of the
+display size does, and so does coming back to an app whose activity was closed. Tauri then makes a new WebView in the new
+activity, but does not call the plugin's `load` a second time. The plugin notices it in the same hook: a WebView it does not
+know, when its own activity is destroyed, is the new one, and everything is set up on it again (soft input mode, both
+listeners). A second window does not take the plugin over: it stays with the first. Unit tests:
+`KeyboardTauriPluginTest`.
+
+Not handled: listeners the page registered before a reload stay in Tauri's `Plugin` class, which has no way to clear
+them from outside. Sending to them has no effect on the new page. This is the same for every Tauri plugin.
+
+## Android: `androidResize`
+
+Upstream's `resize` is iOS-only, and a Capacitor app that wants the keyboard over the page writes `adjustNothing` in its
+manifest. `androidResize: "none"` is the bridge for that: the plugin sets it with `Window.setSoftInputMode` (only the
+adjust part of the mode; the state part stays). Left out or `native`, nothing is set, as upstream does. An unknown value
+is logged and treated as `native`, as `SystemBars` treats `insetsHandling`.
+
+With `adjustNothing`, `SystemBars` also keeps the keyboard's insets from the WebView (`withoutOverlayingKeyboard`): a WebView
+from version 139 would shrink its visual viewport for them. This only works with `insetsHandling` `native` or `css`.
+
+### Android 10 and earlier
+
+**With `adjustNothing` the keyboard's height cannot be read there, and no event comes.**
+
+- Before API 30 there is no inset type for the keyboard. androidx works it out (`WindowInsetsCompat.Impl20.getInsetsForType`,
+  `Type.IME`) from the system window insets (its comment: "the adjustResize case on < API 30") or else from the root view's
+  visible insets ("the adjustPan case").
+- With `adjustNothing` the window manager puts the keyboard in neither. `DisplayPolicy.layoutWindowLw` in
+  `android10-release`: `if (adjust != SOFT_INPUT_ADJUST_NOTHING) vf.set(displayFrames.mCurrent) else vf.set(cf)`, the visible
+  frame is the content frame, and the content frame only leaves room for the keyboard with `adjustResize`.
+
+So with `androidResize: "none"` the plugin sets `adjustResize` there, which makes the insets arrive, and `SystemBars`, which
+stands between the window and the page, treats them as it does with `adjustNothing`: no padding, and nothing about the keyboard
+for the WebView. `Keyboard.java` reads the root insets, so the events have the height. The page gets the same as on newer
+versions. `InsetsTest` checks the insets part on API 29 (Robolectric); **not checked on a device**. With
+`insetsHandling: "disable"` nothing stands in between, so plain `adjustNothing` is set, without events.
+
+An app that sets `adjustNothing` in its own manifest gets upstream's behaviour: no events on Android 10 and earlier.
+
+## Android: one insets listener per view
+
+`setOnApplyWindowInsetsListener` replaces the listener that was there, and a view does not tell whether it has one.
+
+| View | Upstream | Here |
+| --- | --- | --- |
+| `android.R.id.content` | `Keyboard.java` | **Not used.** The listener only serves `resizeOnFullScreen`, and returns without doing anything when `SystemBars` is there, which is always. Another plugin's listener there stays, in either order |
+| decor view | `SystemBars.java` | The same. Whoever sets one later replaces it. Before Android 11 androidx also keeps its animation callbacks (the keyboard events) in that listener |
+
+The second one cannot be avoided: the padding has to be on a view above the WebView, and the content view may be another
+plugin's. `insetsHandling: "disable"` leaves the decor view alone. From Android 11 the events do not depend on any listener.
+
+A plugin on the content view sees the insets after `SystemBars`: when the page is padded, the system bars are already zero
+there, so a second correction for the same bars adds nothing. (`OldWebViewInsets` of `@org-408/app-platform` is such a
+listener; its job is done here.)
+
+## Versions
+
+- Android: `minSdk` 24 is Tauri's default; upstream's 26 is Capacitor 9's minimum and nothing in the ported code needs it.
+  `androidx.core` 1.15.0, `appcompat` 1.7.1 and `webkit` 1.12.1 instead of Capacitor's 1.19.1, 1.8.0 and 1.17.1, as in
+  admob-tauri; they have every function the code calls. An app that brings newer ones uses those.
+- iOS: 15.0 is the default of Tauri 2.13 and the lowest Xcode 27 builds for.
+- An app needs `serde_json` in `src-tauri/Cargo.toml` as soon as `tauri.conf.json` configures any plugin: `generate_context!`
+  refers to it. Tauri's app template has it.
+
+## Not checked
+
+- Anything on a device, an emulator or a simulator: the events and heights, the resize modes, the accessory bar and the
+  keyboard style (both replace methods of WebKit's private classes, as upstream does), iPad (the QuickType bar, Stage
+  Manager), the backdrop color, a recreated activity, Android 10 and earlier.
+- The Swift unit tests (`ios/Tests`) have not been compiled or run. The plugin itself is compiled in the tester app.

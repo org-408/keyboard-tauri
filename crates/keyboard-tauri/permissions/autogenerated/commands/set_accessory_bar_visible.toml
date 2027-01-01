@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-set-accessory-bar-visible"
+description = "Enables the set_accessory_bar_visible command without any pre-configured scope."
+commands.allow = ["set_accessory_bar_visible"]
+
+[[permission]]
+identifier = "deny-set-accessory-bar-visible"
+description = "Denies the set_accessory_bar_visible command without any pre-configured scope."
+commands.deny = ["set_accessory_bar_visible"]

@@ -1,0 +1,13 @@
+[default]
+description = "Allows every command of the keyboard plugin"
+permissions = [
+  "allow-show",
+  "allow-hide",
+  "allow-set-accessory-bar-visible",
+  "allow-set-scroll",
+  "allow-set-style",
+  "allow-set-resize-mode",
+  "allow-get-resize-mode",
+  "allow-register-listener",
+  "allow-remove-listener",
+]

@@ -1,0 +1,259 @@
+import type { PluginListenerHandle } from './capacitor.js';
+/**
+ * The keyboard can be configured with the following options (`plugins["keyboard-tauri"]` in `tauri.conf.json`):
+ */
+export interface KeyboardConfig {
+    /**
+     * Configure the way the app is resized when the Keyboard appears.
+     *
+     * Only available on iOS.
+     *
+     * @since 1.0.0
+     * @default native
+     * @example "body"
+     */
+    resize?: KeyboardResize;
+    /**
+     * Override the keyboard style if your app doesn't support dark/light theme changes.
+     * If not set, the keyboard style will depend on the device appearance.
+     *
+     * Only available on iOS.
+     *
+     * @since 1.0.0
+     * @example "DARK"
+     */
+    style?: KeyboardStyle;
+    /**
+     * There is an Android bug that prevents the keyboard from resizing the WebView
+     * when the app is in full screen (i.e. if StatusBar plugin is used to overlay the status bar).
+     * This setting, if set to true, add a workaround that resizes the WebView even when the app is in full screen.
+     *
+     * Only available for Android
+     *
+     * @since 1.1.0
+     * @example true
+     */
+    resizeOnFullScreen?: boolean;
+    /**
+     * Controls how the keyboard backdrop color (the area visible behind the
+     * keyboard) is set every time the keyboard is about to show.
+     *
+     * - `'off'` — Do not tint the backdrop.
+     * - `'auto'` — Use the `backgroundColor` of the first window in `tauri.conf.json`;
+     *   otherwise derive the color from the web app's DOM body background.
+     * - `'dom'` — Always derive the color from the web app's DOM body
+     *   background, ignoring the `backgroundColor` config. If the DOM
+     *   has no resolvable background, the backdrop is left untouched.
+     *
+     * Only available on iOS.
+     *
+     * @since 8.0.4
+     * @default "off"
+     * @example "auto"
+     */
+    autoBackdropColor?: 'off' | 'auto' | 'dom';
+    /**
+     * Who keeps the page clear of the system bars and the keyboard (`SystemBars.insetsHandling` in Capacitor).
+     *
+     * - `'native'`: the page is sized to fit, unless it has `viewport-fit=cover` and the WebView (140 or later) reports
+     *   the safe area itself.
+     * - `'css'`: the same, and the `--safe-area-inset-*` CSS variables are set.
+     * - `'disable'`: the plugin leaves the insets alone.
+     *
+     * Only available on Android.
+     *
+     * @default "native"
+     */
+    insetsHandling?: 'css' | 'disable' | 'native';
+    /**
+     * Set it to `cover` if the page has `viewport-fit=cover`: avoids a layout shift before the page is read
+     * (`SystemBars.initialViewportFitValueHint` in Capacitor).
+     *
+     * Only available on Android.
+     */
+    initialViewportFitValueHint?: string;
+    /**
+     * Not in Capacitor. `'none'` lets the keyboard lie over the page without resizing it: what
+     * `android:windowSoftInputMode="adjustNothing"` does in a Capacitor app's manifest. `'native'` changes nothing.
+     *
+     * Only available on Android.
+     *
+     * @default "native"
+     */
+    androidResize?: 'native' | 'none';
+}
+export interface KeyboardInfo {
+    /**
+     * Height of the keyboard.
+     *
+     * @since 1.0.0
+     */
+    keyboardHeight: number;
+}
+export interface KeyboardStyleOptions {
+    /**
+     * Style of the keyboard.
+     *
+     * @since 1.0.0
+     * @default KeyboardStyle.Default
+     */
+    style: KeyboardStyle;
+}
+export declare enum KeyboardStyle {
+    /**
+     * Dark keyboard.
+     *
+     * @since 1.0.0
+     */
+    Dark = "DARK",
+    /**
+     * Light keyboard.
+     *
+     * @since 1.0.0
+     */
+    Light = "LIGHT",
+    /**
+     * The keyboard style is based on the device appearance.
+     * If the device is using Dark mode, the keyboard will be dark.
+     * If the device is using Light mode, the keyboard will be light.
+     *
+     * @since 1.0.0
+     */
+    Default = "DEFAULT"
+}
+export interface KeyboardResizeOptions {
+    /**
+     * Mode used to resize elements when the keyboard appears.
+     *
+     * @since 1.0.0
+     */
+    mode: KeyboardResize;
+}
+export declare enum KeyboardResize {
+    /**
+     * Only the `body` HTML element will be resized.
+     * Relative units are not affected, because the viewport does not change.
+     *
+     * @since 1.0.0
+     */
+    Body = "body",
+    /**
+     * Only the `ion-app` HTML element will be resized.
+     * Use it only for Ionic Framework apps.
+     *
+     * @since 1.0.0
+     */
+    Ionic = "ionic",
+    /**
+     * The whole native Web View will be resized when the keyboard shows/hides.
+     * This affects the `vh` relative unit.
+     *
+     * @since 1.0.0
+     */
+    Native = "native",
+    /**
+     * Neither the app nor the Web View are resized.
+     *
+     * @since 1.0.0
+     */
+    None = "none"
+}
+export interface KeyboardPlugin {
+    /**
+     * Show the keyboard.
+     *
+     * This method is only supported on Android.
+     *
+     * @since 1.0.0
+     */
+    show(): Promise<void>;
+    /**
+     * Hide the keyboard.
+     *
+     * @since 1.0.0
+     */
+    hide(): Promise<void>;
+    /**
+     * Set whether the accessory bar should be visible on the keyboard. We recommend disabling
+     * the accessory bar for short forms (login, signup, etc.) to provide a cleaner UI.
+     *
+     * This method is only supported on iPhone devices.
+     *
+     * @since 1.0.0
+     */
+    setAccessoryBarVisible(options: {
+        isVisible: boolean;
+    }): Promise<void>;
+    /**
+     * Programmatically enable or disable the WebView scroll.
+     *
+     * This method is only supported on iOS.
+     *
+     * @since 1.0.0
+     */
+    setScroll(options: {
+        isDisabled: boolean;
+    }): Promise<void>;
+    /**
+     * Programmatically set the keyboard style.
+     *
+     * This method is only supported on iOS.
+     *
+     * @since 1.0.0
+     */
+    setStyle(options: KeyboardStyleOptions): Promise<void>;
+    /**
+     * Programmatically set the resize mode.
+     *
+     * This method is only supported on iOS.
+     *
+     * @since 1.0.0
+     */
+    setResizeMode(options: KeyboardResizeOptions): Promise<void>;
+    /**
+     * Get the currently set resize mode.
+     *
+     * This method is only supported on iOS.
+     *
+     * @since 4.0.0
+     */
+    getResizeMode(): Promise<KeyboardResizeOptions>;
+    /**
+     * Listen for when the keyboard is about to be shown.
+     *
+     * On Android keyboardWillShow and keyboardDidShow fire almost at the same time.
+     *
+     * @since 1.0.0
+     */
+    addListener(eventName: 'keyboardWillShow', listenerFunc: (info: KeyboardInfo) => void): Promise<PluginListenerHandle>;
+    /**
+     * Listen for when the keyboard is shown.
+     *
+     * On Android keyboardWillShow and keyboardDidShow fire almost at the same time.
+     *
+     * @since 1.0.0
+     */
+    addListener(eventName: 'keyboardDidShow', listenerFunc: (info: KeyboardInfo) => void): Promise<PluginListenerHandle>;
+    /**
+     * Listen for when the keyboard is about to be hidden.
+     *
+     * On Android keyboardWillHide and keyboardDidHide fire almost at the same time.
+     *
+     * @since 1.0.0
+     */
+    addListener(eventName: 'keyboardWillHide', listenerFunc: () => void): Promise<PluginListenerHandle>;
+    /**
+     * Listen for when the keyboard is hidden.
+     *
+     * On Android keyboardWillHide and keyboardDidHide fire almost at the same time.
+     *
+     * @since 1.0.0
+     */
+    addListener(eventName: 'keyboardDidHide', listenerFunc: () => void): Promise<PluginListenerHandle>;
+    /**
+     * Remove all native listeners for this plugin.
+     *
+     * @since 1.0.0
+     */
+    removeAllListeners(): Promise<void>;
+}
