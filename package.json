@@ -1,0 +1,32 @@
+{
+  "name": "keyboard-tauri-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "keyboard-tauri: @capacitor/keyboard ported to Tauri 2",
+  "license": "MIT AND Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "crates/keyboard-tauri",
+    "examples/keyboard-tester"
+  ],
+  "scripts": {
+    "build": "npm run build -w keyboard-tauri",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "npm run format:check && npm run build && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/core": "9.0.0",
+    "@capacitor/keyboard": "9.0.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
