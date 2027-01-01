@@ -1,6 +1,7 @@
 package com.org408.keyboard.tauri
 
 import android.content.pm.PackageInfo
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams
 import android.webkit.WebView
@@ -27,7 +28,7 @@ class InsetsTest {
     private val bars = Insets.of(0, 60, 0, 126)
     private val keyboard = Insets.of(0, 0, 0, 883)
 
-    private class Result(val padding: Insets, val insets: WindowInsetsCompat)
+    private class Result(val padding: Insets, val insets: WindowInsetsCompat, val bridge: Bridge, val decorPadding: Insets)
 
     private fun webViewVersion(name: String) {
         ShadowWebView.setCurrentWebViewPackage(PackageInfo().apply { packageName = "com.google.android.webview"; versionName = name })
@@ -63,8 +64,10 @@ class InsetsTest {
         ViewCompat.setOnApplyWindowInsetsListener(decor.getChildAt(0)) { _, insets -> insets.also { seen = it } }
         ViewCompat.dispatchApplyWindowInsets(decor, insets)
         return Result(
-            Insets.of(decor.paddingLeft, decor.paddingTop, decor.paddingRight, decor.paddingBottom),
+            activity.findViewById<View>(android.R.id.content).let { Insets.of(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom) },
             seen!!,
+            bridge,
+            Insets.of(decor.paddingLeft, decor.paddingTop, decor.paddingRight, decor.paddingBottom),
         )
     }
 
@@ -95,6 +98,26 @@ class InsetsTest {
         assertEquals(bars, result.padding)
         assertEquals(Insets.NONE, result.insets.getInsets(Type.systemBars()))
         assertFalse(result.insets.isVisible(Type.ime()))
+    }
+
+    /** The decor view lays out the bars' backgrounds too: padded, it pushes them over the page */
+    @Test
+    fun theDecorViewItselfIsNotPadded() {
+        webViewVersion("134.0.0.0")
+        assertEquals(Insets.NONE, apply(cover, LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED).decorPadding)
+    }
+
+    @Test
+    fun theHeightIsWhatTheKeyboardCoversOfThePage() {
+        val none = """{ "androidResize": "none", "initialViewportFitValueHint": "cover" }"""
+        // Robolectric's density is 1: 126px of bar are 126dp
+        webViewVersion("134.0.0.0")
+        assertEquals(883 - 126, apply(none, LayoutParams.SOFT_INPUT_ADJUST_NOTHING).bridge.coveredHeight(883))
+        webViewVersion("140.0.7339.207")
+        assertEquals(883, apply(none, LayoutParams.SOFT_INPUT_ADJUST_NOTHING).bridge.coveredHeight(883))
+        // The page shrinks: upstream's number
+        webViewVersion("134.0.0.0")
+        assertEquals(883, apply(cover, LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED).bridge.coveredHeight(883))
     }
 
     @Test

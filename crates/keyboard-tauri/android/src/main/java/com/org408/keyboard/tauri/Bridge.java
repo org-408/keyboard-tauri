@@ -3,6 +3,7 @@ package com.org408.keyboard.tauri;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import android.webkit.WebView;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
@@ -53,6 +54,29 @@ public class Bridge {
     /** Not Capacitor's: the keyboard lies over the page although the window is not `adjustNothing` (KeyboardOverlay.kt) */
     public boolean isKeyboardOverlay() {
         return keyboardOverlay;
+    }
+
+    /**
+     * Not Capacitor's: the view that makes the room for the bars and the keyboard. Upstream pads the decor view, but that one
+     * also lays out the window's own backgrounds of the system bars, and its padding pushes them over the page: with
+     * `enableEdgeToEdge()` (Tauri's template) and three-button navigation, a white veil over the last 48dp. The content view
+     * holds the page and what other plugins put over it (a banner), and no bar. The views between the two fit the system
+     * windows themselves, which sets their padding back.
+     */
+    public View pageRoot(View decorView) {
+        View content = decorView.findViewById(android.R.id.content);
+        return content != null ? content : decorView;
+    }
+
+    /**
+     * Not Capacitor's: how much of the page the keyboard covers, in dp. Android counts the keyboard from the bottom of the
+     * window. Where the page lies under the keyboard (`androidResize: "none"`) but ends above the navigation bar, because an
+     * older WebView is padded for it, that is more than it covers. Elsewhere the height stays as upstream gives it.
+     */
+    public int coveredHeight(int imeHeight) {
+        if (!"none".equals(config.getString("androidResize", "native"))) return imeHeight;
+        float density = activity.getResources().getDisplayMetrics().density;
+        return Math.max(0, imeHeight - Math.round(pageRoot(activity.getWindow().getDecorView()).getPaddingBottom() / density));
     }
 
     public void addWebViewListener(WebViewListener webViewListener) {

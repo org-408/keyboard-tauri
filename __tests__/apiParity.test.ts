@@ -134,11 +134,14 @@ describe("upstream's Android code is unchanged outside the bridge", () => {
     return { added: a.filter((line) => !b.includes(line)), removed: b.filter((line) => !a.includes(line)) };
   };
 
-  it('KeyboardPlugin.java', () => {
+  it('KeyboardPlugin.java: only the height', () => {
     const file = 'capacitorjs/plugins/keyboard/KeyboardPlugin.java';
     expect(compare(`${java}/${file}`, `${upstream}/android/src/main/java/com/${file}`)).toEqual({
-      added: [],
-      removed: [],
+      added: [
+        'void onKeyboardEvent(String event, int imeHeight) {',
+        expect.stringMatching(/^int size = bridge\.coveredHeight\(imeHeight\); \/\/ keyboard-tauri/),
+      ],
+      removed: ['void onKeyboardEvent(String event, int size) {'],
     });
   });
 
@@ -151,12 +154,15 @@ describe("upstream's Android code is unchanged outside the bridge", () => {
     ]);
   });
 
-  it('SystemBars.java: parts left out, and the overlay condition', () => {
+  it('SystemBars.java: parts left out, the overlay condition, and the view that is padded', () => {
     const { added } = compare(`${java}/getcapacitor/plugin/SystemBars.java`, systemBars);
     expect(added.filter((line) => !/^(\/\*\*|\*)/.test(line))).toEqual([
       expect.stringContaining('tauri.conf.json'),
       'WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING ||',
       expect.stringMatching(/^bridge\.isKeyboardOverlay\(\); \/\/ keyboard-tauri/),
+      expect.stringMatching(/^\/\/ keyboard-tauri: pageRoot/),
+      'bridge.pageRoot(v).setPadding(0, 0, 0, keyboardVisible ? imeInsets.bottom : 0);',
+      'bridge.pageRoot(v).setPadding(',
     ]);
   });
 

@@ -29,6 +29,8 @@ Everything that is specific to Tauri, to an OS version or to a WebView version s
 | --- | --- | --- |
 | `SystemBars.java` | Without the style and visibility of the bars, which also set the decor view's background color | Not this plugin's subject |
 | `SystemBars.java` | `\|\| bridge.isKeyboardOverlay()` where it asks for `adjustNothing` | Android 10 and earlier, below |
+| `SystemBars.java` | The padding goes on `android.R.id.content`, `bridge.pageRoot` | The decor view also lays out the backgrounds of the system bars. Padded, it pushes them over the page: seen on an emulator (Android 17, WebView 134, three-button navigation, `enableEdgeToEdge()` as in Tauri's template) as a white veil over the last 48dp. Not the views between the two: they fit the system windows themselves and set their padding back to 0 (tried, same emulator) |
+| `KeyboardPlugin.java` | With `androidResize: "none"`, `keyboardHeight` is `bridge.coveredHeight`: less what the page already leaves free at the bottom | Android counts from the bottom of the window. A page padded for an old WebView ends above the navigation bar, and moving the input up by the whole height left a 48dp gap |
 | `SystemBars.java` | The warning about `resizeOnFullScreen` names `tauri.conf.json` | |
 | `Keyboard.java` | The listener on `android.R.id.content` is not set when `SystemBars` is there | Conflicts, below |
 | `Keyboard.m` | `autoBackdropColor: "auto"` uses `backgroundColor` of the first window of `tauri.conf.json` | It is what Capacitor's `backgroundColor` is in Tauri. The Rust side sends it at startup |
@@ -98,15 +100,15 @@ An app that sets `adjustNothing` in its own manifest gets upstream's behaviour: 
 
 | View | Upstream | Here |
 | --- | --- | --- |
-| `android.R.id.content` | `Keyboard.java` | **Not used.** The listener only serves `resizeOnFullScreen`, and returns without doing anything when `SystemBars` is there, which is always. Another plugin's listener there stays, in either order |
+| `android.R.id.content` | `Keyboard.java` | **No listener**, only the padding. Upstream's listener there only serves `resizeOnFullScreen`, and returns without doing anything when `SystemBars` is there, which is always |
 | decor view | `SystemBars.java` | The same. Whoever sets one later replaces it. Before Android 11 androidx also keeps its animation callbacks (the keyboard events) in that listener |
 
-The second one cannot be avoided: the padding has to be on a view above the WebView, and the content view may be another
-plugin's. `insetsHandling: "disable"` leaves the decor view alone. From Android 11 the events do not depend on any listener.
+The second one cannot be avoided. `insetsHandling: "disable"` leaves both views alone. From Android 11 the events do not
+depend on any listener.
 
-A plugin on the content view sees the insets after `SystemBars`: when the page is padded, the system bars are already zero
-there, so a second correction for the same bars adds nothing. (`OldWebViewInsets` of `@org-408/app-platform` is such a
-listener; its job is done here.)
+Another plugin or the app must not set the padding of `android.R.id.content` for the same bars: it sees the insets after
+`SystemBars`, already zero, and would set the padding back to 0. (`OldWebViewInsets` of `@org-408/app-platform` is such a
+listener. Its job is done here, and it has to step aside in an app that uses this plugin.)
 
 ## Versions
 

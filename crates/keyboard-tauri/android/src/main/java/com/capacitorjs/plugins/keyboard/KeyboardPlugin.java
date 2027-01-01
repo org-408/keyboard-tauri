@@ -69,7 +69,8 @@ public class KeyboardPlugin extends Plugin {
         call.unimplemented();
     }
 
-    void onKeyboardEvent(String event, int size) {
+    void onKeyboardEvent(String event, int imeHeight) {
+        int size = bridge.coveredHeight(imeHeight); // keyboard-tauri: what it covers of the page (Bridge.java)
         JSObject kbData = new JSObject();
         switch (event) {
             case Keyboard.EVENT_KB_WILL_SHOW:

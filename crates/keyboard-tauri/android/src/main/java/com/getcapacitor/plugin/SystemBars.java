@@ -142,7 +142,8 @@ public class SystemBars extends Plugin {
 
             if (shouldPassthroughInsets) {
                 // We need to correct for a possible shown IME
-                v.setPadding(0, 0, 0, keyboardVisible ? imeInsets.bottom : 0);
+                // keyboard-tauri: pageRoot, not the decor view itself, which also holds the bars' backgrounds (Bridge.java)
+                bridge.pageRoot(v).setPadding(0, 0, 0, keyboardVisible ? imeInsets.bottom : 0);
 
                 WindowInsetsCompat newInsets = withoutOverlayingKeyboard(
                     new WindowInsetsCompat.Builder(insets).setInsets(
@@ -163,7 +164,7 @@ public class SystemBars extends Plugin {
             }
 
             // We need to correct for a possible shown IME
-            v.setPadding(
+            bridge.pageRoot(v).setPadding(
                 systemBarsInsets.left,
                 systemBarsInsets.top,
                 systemBarsInsets.right,
