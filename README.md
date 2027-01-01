@@ -8,8 +8,9 @@ It reports when the keyboard shows and hides and how high it is, hides or shows 
 resized to fit above the keyboard, or left alone. On Android it includes the insets half of Capacitor's `SystemBars`, which
 upstream relies on to keep the page clear of the keyboard and the system bars.
 
-Status: **v0.1.0, not released yet.** The code builds for both platforms and its unit tests pass. **It has not been
-checked on a device, and no app uses it yet.**
+Status: **v0.1.0, early.** The code builds for both platforms and its unit tests pass. Opening and closing the keyboard was
+checked on an Android 16 emulator and an iOS 27 simulator. **It has not been checked on a real device yet**
+([what was and was not checked](https://github.com/org-408/keyboard-tauri/blob/develop/docs/TECH-NOTES.md#checked)).
 
 This is an independent community project. It is not affiliated with or endorsed by Ionic, the Capacitor team or the Tauri
 Programme. It is not an official Tauri plugin.
@@ -122,7 +123,8 @@ on the event.
 - `androidResize` (above).
 - The style and the visibility of the system bars (`SystemBars.setStyle`, `show`, `hide`) are not part of this plugin.
 - Another plugin that also sets a window insets listener on the activity's decor view on Android conflicts with this one, as
-  it does with `SystemBars`: a view has only one. Use `insetsHandling: "disable"` if the other one is to do the work.
+  it does with `SystemBars`: a view has only one. The same goes for one that sets the padding of `android.R.id.content` for
+  the system bars. Use `insetsHandling: "disable"` if the other one is to do the work.
 
 What was changed in the native code and why is in
 [docs/TECH-NOTES.md](https://github.com/org-408/keyboard-tauri/blob/develop/docs/TECH-NOTES.md).
