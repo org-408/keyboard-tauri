@@ -1,5 +1,7 @@
 package com.org408.keyboard.tauri
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Looper
 import android.view.View
 import android.view.WindowManager.LayoutParams
@@ -11,6 +13,7 @@ import app.tauri.plugin.PluginHandle
 import app.tauri.plugin.PluginManager
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +54,37 @@ class KeyboardTauriPluginTest {
         val before = screen.adjust
         plugin(screen, "null").load(screen.webView)
         assertEquals(before, screen.adjust)
+    }
+
+    /** The veil behind the three buttons is the page's to do without only where it asked for the bars */
+    @Test
+    fun onlyPassthroughTakesTheVeilFromBehindTheButtons() {
+        for (config in listOf("null", """{ "insetsHandling": "css" }""", """{ "insetsHandling": "disable" }""")) {
+            val screen = Screen().also { it.activity.window.isNavigationBarContrastEnforced = true }
+            plugin(screen, config).load(screen.webView)
+            assertTrue(config, screen.activity.window.isNavigationBarContrastEnforced)
+        }
+        val first = Screen().also { it.activity.window.isNavigationBarContrastEnforced = true }
+        val plugin = plugin(first, """{ "insetsHandling": "passthrough" }""")
+        plugin.load(first.webView)
+        assertFalse(first.activity.window.isNavigationBarContrastEnforced)
+
+        first.controller.destroy()
+        plugin.onDestroy(first.activity)
+        val second = Screen().also { it.activity.window.isNavigationBarContrastEnforced = true }
+        plugin.onWebViewHistoryChanged(second.webView)
+        assertFalse(second.activity.window.isNavigationBarContrastEnforced)
+    }
+
+    /** Before Android 10 it is a color of the window; before Android 8 the buttons cannot be dark, and it has to stay */
+    @Test
+    @Config(sdk = [25, 28])
+    @Suppress("DEPRECATION")
+    fun beforeAndroid10TheVeilIsAColor() {
+        val screen = Screen().also { it.activity.window.navigationBarColor = Color.WHITE }
+        plugin(screen, """{ "insetsHandling": "passthrough" }""").load(screen.webView)
+        val expected = if (Build.VERSION.SDK_INT >= 26) Color.TRANSPARENT else Color.WHITE
+        assertEquals(expected, screen.activity.window.navigationBarColor)
     }
 
     @Test

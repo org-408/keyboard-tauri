@@ -91,7 +91,9 @@ reaches under the bars on every version, so its own colors go on behind them, an
 
 The plugin sets `--safe-area-inset-top` / `-right` / `-bottom` / `-left` on Android, with the exact values (`css` cuts them to
 whole pixels). On iOS, on a desktop and in a browser they are not set, and `env()` is used. The variables arrive when the page
-becomes visible, and `env()` is 0 on an old WebView until then. A page that does not keep clear of the bars lies under them,
+becomes visible; until then `env()` is used on an old WebView too, whose values are not reliable. With three-button navigation the
+plugin also turns off the translucent veil Android lays over the page behind the buttons (Android 8 and later); their color
+follows the light or dark theme, so the page's color there has to suit them. A page that does not keep clear of the bars lies under them,
 with or without `viewport-fit=cover`.
 
 ### The keyboard over the page (`androidResize: "none"`)

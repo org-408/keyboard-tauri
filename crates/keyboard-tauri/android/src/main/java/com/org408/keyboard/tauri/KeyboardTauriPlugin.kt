@@ -1,7 +1,9 @@
 package com.org408.keyboard.tauri
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Build
+import android.view.Window
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.Command
@@ -72,10 +74,25 @@ class KeyboardTauriPlugin(activity: Activity) : Plugin(activity) {
             val window = activity.window
             window.setSoftInputMode(KeyboardOverlay.softInputMode(window.attributes.softInputMode, it))
         }
+        if (config.getString("insetsHandling", "native") == "passthrough") showPageBehindButtons(activity.window)
         val bridge = Bridge(activity, webView, config, overlay.emulated) { event, data ->
             trigger(event, app.tauri.plugin.JSObject(data.toString()))
         }
         attached = Attached(bridge).also { it.load() }
+    }
+
+    /**
+     * `insetsHandling: "passthrough"`: with three-button navigation, Android lays a translucent veil over the page behind the
+     * buttons (from Android 10), and androidx' `enableEdgeToEdge()` (Tauri's template) sets a color like it on Android 8 and 9.
+     * Before that the buttons are always white, and the color that keeps them visible stays.
+     */
+    @Suppress("DEPRECATION")
+    private fun showPageBehindButtons(window: Window) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            window.navigationBarColor = Color.TRANSPARENT
+        }
     }
 
     private fun call(invoke: Invoke, method: KeyboardPlugin.(PluginCall) -> Unit) {

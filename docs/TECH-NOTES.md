@@ -82,6 +82,12 @@ matter, because the measured values go into the variables `css` uses, and the pa
   page would be up to one pixel under it.
 - The keyboard is treated as in upstream's first way: without `androidResize: "none"` the page shrinks for it, and the bottom
   variable is 0 while it is there.
+- With three-button navigation Android lays a translucent veil behind the buttons, so that they stay visible on any page
+  (`Window.setNavigationBarContrastEnforced`, from Android 10); `enableEdgeToEdge()` of Tauri's template leaves it on, and sets a
+  color like it on Android 8 and 9. `passthrough` turns it off, in `KeyboardTauriPlugin.kt`: what is behind the bars is the page's
+  to decide. A Capacitor app that sets its insets listener in `onCreate` does not show the veil either, because the decor view
+  then never lays it out; here the WebView comes after the window's first insets. On Android 7 the buttons are always white, and
+  the color stays.
 - The default is upstream's (`native`).
 
 ## Android: `androidResize`
