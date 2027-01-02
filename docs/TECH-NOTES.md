@@ -31,6 +31,7 @@ Everything that is specific to Tauri, to an OS version or to a WebView version s
 | `SystemBars.java` | `\|\| bridge.isKeyboardOverlay()` where it asks for `adjustNothing` | Android 10 and earlier, below |
 | `SystemBars.java` | The padding goes on `android.R.id.content`, `bridge.pageRoot` | The decor view also lays out the backgrounds of the system bars. Padded, it pushes them over the page: seen on an emulator (Android 16, WebView 134, three-button navigation, `enableEdgeToEdge()` as in Tauri's template) as a white veil over the last 48dp. Not the views between the two: they fit the system windows themselves and set their padding back to 0 (tried, same emulator) |
 | `KeyboardPlugin.java` | With `androidResize: "none"`, `keyboardHeight` is `bridge.coveredHeight`: less what the page already leaves free at the bottom | Android counts from the bottom of the window. A page padded for an old WebView ends above the navigation bar, and moving the input up by the whole height left a 48dp gap |
+| `SystemBars.java` | `insetsHandling: "passthrough"`: one more value, one more condition on `shouldPassthroughInsets`, and the variables set by `bridge.setSafeAreaVariables` | Below |
 | `SystemBars.java` | The warning about `resizeOnFullScreen` names `tauri.conf.json` | |
 | `Keyboard.java` | The listener on `android.R.id.content` is not set when `SystemBars` is there | Conflicts, below |
 | `Keyboard.m` | `autoBackdropColor: "auto"` uses `backgroundColor` of the first window of `tauri.conf.json` | It is what Capacitor's `backgroundColor` is in Tauri. The Rust side sends it at startup |
@@ -65,6 +66,24 @@ listeners). A second window does not take the plugin over: it stays with the fir
 Not handled: listeners the page registered before a reload stay in Tauri's `Plugin` class, which has no way to clear
 them from outside. Sending to them has no effect on the new page. This is the same for every Tauri plugin.
 
+## Android: `insetsHandling: "passthrough"`
+
+Upstream has two ways for a page with `viewport-fit=cover` and chooses by the WebView's version. From 140 on
+(`shouldPassthroughInsets`) the page lies under the bars and the insets are passed on to the WebView. Before 140, whose
+`env(safe-area-inset-*)` cannot be relied on, the page is padded and told that there are no bars. What is behind the bars is then
+the window's background, not the page: seen in an app as two pale strips above and below a purple page (Android 15, WebView 124).
+`css` does not change that, it only repeats the insets that are left, which are 0 there.
+
+`passthrough` is upstream's first way on every version, named after its variable. What `env()` gives on an old WebView does not
+matter, because the measured values go into the variables `css` uses, and the page reads those first.
+
+- It does not look at `viewport-fit=cover`: the setting already says that the page handles the bars.
+- The values are not cut to whole pixels. At a density of 2.625 a status bar of 128px is 48.76 CSS pixels; with upstream's 48 the
+  page would be up to one pixel under it.
+- The keyboard is treated as in upstream's first way: without `androidResize: "none"` the page shrinks for it, and the bottom
+  variable is 0 while it is there.
+- The default is upstream's (`native`).
+
 ## Android: `androidResize`
 
 Upstream's `resize` is iOS-only, and a Capacitor app that wants the keyboard over the page writes `adjustNothing` in its
@@ -73,7 +92,7 @@ adjust part of the mode; the state part stays). Left out or `native`, nothing is
 is logged and treated as `native`, as `SystemBars` treats `insetsHandling`.
 
 With `adjustNothing`, `SystemBars` also keeps the keyboard's insets from the WebView (`withoutOverlayingKeyboard`): a WebView
-from version 139 would shrink its visual viewport for them. This only works with `insetsHandling` `native` or `css`.
+from version 139 would shrink its visual viewport for them. This does not work with `insetsHandling: "disable"`.
 
 ### Android 10 and earlier
 

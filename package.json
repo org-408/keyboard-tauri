@@ -1,6 +1,6 @@
 {
   "name": "keyboard-tauri-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "keyboard-tauri: @capacitor/keyboard ported to Tauri 2",
   "license": "MIT AND Apache-2.0",

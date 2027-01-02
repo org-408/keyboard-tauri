@@ -68,12 +68,14 @@ export interface KeyboardConfig {
    *   the safe area itself.
    * - `'css'`: the same, and the `--safe-area-inset-*` CSS variables are set.
    * - `'disable'`: the plugin leaves the insets alone.
+   * - `'passthrough'` (not in Capacitor): the page always reaches under the system bars, on every WebView version, and keeps
+   *   clear of them itself with the `--safe-area-inset-*` CSS variables, which have the exact values.
    *
    * Only available on Android.
    *
    * @default "native"
    */
-  insetsHandling?: 'css' | 'disable' | 'native';
+  insetsHandling?: 'css' | 'disable' | 'native' | 'passthrough';
 
   /**
    * Set it to `cover` if the page has `viewport-fit=cover`: avoids a layout shift before the page is read

@@ -28,8 +28,8 @@
 - マージの前に手元 CI（`/ci-local`）を通す。GitHub Actions で試験を回すワークフローは置かない
 - 中身は `bash scripts/port-checks.sh` と同じ: `npm run verify`・`cargo fmt`・`clippy`・`cargo test`・梱包・iOS と Android の型の検査・Android の単体試験（Robolectric）
 
-## 6. 公開（まだしていない。毎回ユーザーの OK を取る）
+## 6. 公開（0.1.0 は 2027-01-01 に公開済み。毎回ユーザーの OK を取る）
 - 版は `v0.x.y`。`Cargo.toml` と 2 つの `package.json` を同じにする（`apiParity` が見る）。印は `scripts/tag.sh` で `origin/develop` の先頭に打つ
-- `.github/workflows/release.yml` はファイルだけ置いてある。人が `workflow_dispatch` で始めたときだけ動き、push・PR では何もしない。Trusted Publishing で出すので、先に crates.io と npm に登録が要る（名前 `keyboard-tauri` はどちらもまだ無い。最初の 1 回は手で公開してからでないと登録できない）。admob-tauri・purchases-tauri・firebase-tauri と同じ中身なので、直すときは一緒に
+- `.github/workflows/release.yml` はファイルだけ置いてある。人が `workflow_dispatch` で始めたときだけ動き、push・PR では何もしない。Trusted Publishing で出すので、先に crates.io と npm に登録が要る（0.1.0 は手で公開した。`release.yml` はまだ一度も動かしていない）。admob-tauri・purchases-tauri・firebase-tauri と同じ中身なので、直すときは一緒に
 - 出す順: 手元で `cargo publish --workspace --dry-run` → 印 → `gh workflow run release.yml -f tag=v<版>`（空打ち）→ 同じ命令に `-f publish=true`
 - README・LICENSE・LICENSE-APACHE・NOTICE は、ルートの写しがパッケージに入る。ルートを直したら `crates/keyboard-tauri/` に写す（`__tests__/packaging.test.ts` が見る）。README のリンクは絶対 URL で書く

@@ -154,15 +154,23 @@ describe("upstream's Android code is unchanged outside the bridge", () => {
     ]);
   });
 
-  it('SystemBars.java: parts left out, the overlay condition, and the view that is padded', () => {
+  it('SystemBars.java: parts left out, the overlay condition, the view that is padded, and passthrough', () => {
     const { added } = compare(`${java}/getcapacitor/plugin/SystemBars.java`, systemBars);
     expect(added.filter((line) => !/^(\/\*\*|\*)/.test(line))).toEqual([
+      expect.stringMatching(/^static final String INSETS_HANDLING_PASSTHROUGH = "passthrough"; \/\/ keyboard-tauri/),
       expect.stringContaining('tauri.conf.json'),
+      'INSETS_HANDLING_PASSTHROUGH.equals(configuredInsetsHandling) || // keyboard-tauri',
+      'boolean shouldPassthroughInsets =',
+      expect.stringMatching(/^INSETS_HANDLING_PASSTHROUGH\.equals\(insetsHandling\) \|\| \/\/ keyboard-tauri/),
+      'getWebViewMajorVersion() >= WEBVIEW_VERSION_WITH_SAFE_AREA_FIX && hasViewportCover;',
       'WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING ||',
       expect.stringMatching(/^bridge\.isKeyboardOverlay\(\); \/\/ keyboard-tauri/),
       expect.stringMatching(/^\/\/ keyboard-tauri: pageRoot/),
       'bridge.pageRoot(v).setPadding(0, 0, 0, keyboardVisible ? imeInsets.bottom : 0);',
       'bridge.pageRoot(v).setPadding(',
+      expect.stringMatching(/^\/\/ keyboard-tauri: the exact values/),
+      'if (INSETS_HANDLING_PASSTHROUGH.equals(insetsHandling)) {',
+      'bridge.setSafeAreaVariables(insets);',
     ]);
   });
 
@@ -173,6 +181,22 @@ describe("upstream's Android code is unchanged outside the bridge", () => {
     const theirs = functions(systemBars).filter((name) => !leftOut.includes(name));
     expect(theirs).toContain('withoutOverlayingKeyboard');
     expect(functions(`${java}/getcapacitor/plugin/SystemBars.java`)).toEqual(theirs);
+  });
+});
+
+describe('insetsHandling', () => {
+  it("takes upstream's values and passthrough, which upstream does not have", () => {
+    const values = (source: string) => sorted(all(source, /INSETS_HANDLING_\w+ = "(\w+)"/g));
+    const theirs = values(read(systemBars));
+    expect(theirs).toEqual(['css', 'disable', 'native']);
+    const ours = sorted([...theirs, 'passthrough']);
+    expect(values(read(`${java}/getcapacitor/plugin/SystemBars.java`))).toEqual(ours);
+    const type = /insetsHandling\?: ([^;]+);/.exec(read(`${crate}/guest-js/definitions.ts`))![1]!;
+    expect(sorted(all(type, /'(\w+)'/g))).toEqual(ours);
+    const row = read('README.md')
+      .split('\n')
+      .find((line) => line.startsWith('| `insetsHandling` |'))!;
+    for (const value of ours) expect(row, value).toContain(`\`${value}\``);
   });
 });
 

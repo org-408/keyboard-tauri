@@ -8,7 +8,7 @@ It reports when the keyboard shows and hides and how high it is, hides or shows 
 resized to fit above the keyboard, or left alone. On Android it includes the insets half of Capacitor's `SystemBars`, which
 upstream relies on to keep the page clear of the keyboard and the system bars.
 
-Status: **v0.1.0, early.** The code builds for both platforms and its unit tests pass. Opening and closing the keyboard was
+Status: **v0.1.1, early.** The code builds for both platforms and its unit tests pass. Opening and closing the keyboard was
 checked on an Android 16 emulator and an iOS 27 simulator. **It has not been checked on a real device yet**
 ([what was and was not checked](https://github.com/org-408/keyboard-tauri/blob/develop/docs/TECH-NOTES.md#checked)).
 
@@ -59,7 +59,8 @@ Requirements: Tauri 2.13 or later, iOS 15.0, Android 7.0 (`minSdk` 24). These ar
 
 ## Configuration
 
-`plugins["keyboard-tauri"]` in `tauri.conf.json`. Names, values and defaults are upstream's, except for `androidResize`.
+`plugins["keyboard-tauri"]` in `tauri.conf.json`. Names, values and defaults are upstream's, except for `androidResize`
+and the value `passthrough`.
 
 | Setting | Platform | Values (default first) | |
 | --- | --- | --- | --- |
@@ -67,9 +68,31 @@ Requirements: Tauri 2.13 or later, iOS 15.0, Android 7.0 (`minSdk` 24). These ar
 | `style` | iOS | the device's, `DARK`, `LIGHT` | The keyboard's appearance |
 | `autoBackdropColor` | iOS | `off`, `auto`, `dom` | The color behind the keyboard. `auto`: `backgroundColor` of the first window in `tauri.conf.json`, otherwise the page's; `dom`: the page's `<body>` |
 | `resizeOnFullScreen` | Android | `false`, `true` | No effect, as in a Capacitor 9 app: `insetsHandling` does this work. Accepted so that a configuration can be moved as it is |
-| `insetsHandling` | Android | `native`, `css`, `disable` | `SystemBars.insetsHandling`. Keeps the page clear of the system bars and the keyboard; `css` also sets `--safe-area-inset-top` / `-right` / `-bottom` / `-left`; `disable` leaves the insets alone |
+| `insetsHandling` | Android | `native`, `css`, `disable`, `passthrough` | `SystemBars.insetsHandling`. Keeps the page clear of the system bars and the keyboard; `css` also sets `--safe-area-inset-top` / `-right` / `-bottom` / `-left`; `disable` leaves the insets alone; `passthrough` (**not in Capacitor**) leaves the bars to the page ([below](#the-page-under-the-system-bars-insetshandling-passthrough)) |
 | `initialViewportFitValueHint` | Android | none, `cover` | `SystemBars.initialViewportFitValueHint`. Set it to `cover` if the page has `viewport-fit=cover`, to avoid a layout shift at startup |
 | `androidResize` | Android | `native`, `none` | **Not in Capacitor.** `none`: the keyboard lies over the page, which keeps its size |
+
+### The page under the system bars (`insetsHandling: "passthrough"`)
+
+With `native` and `css`, as in Capacitor, a page with `viewport-fit=cover` only reaches under the system bars on WebView 140 or
+later. On an older one the page is made smaller, and the window's background shows behind the bars. With `passthrough` the page
+reaches under the bars on every version, so its own colors go on behind them, and it keeps clear of them itself:
+
+```json
+{ "insetsHandling": "passthrough" }
+```
+
+```css
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+```
+
+The plugin sets `--safe-area-inset-top` / `-right` / `-bottom` / `-left` on Android, with the exact values (`css` cuts them to
+whole pixels). On iOS, on a desktop and in a browser they are not set, and `env()` is used. The variables arrive when the page
+becomes visible, and `env()` is 0 on an old WebView until then. A page that does not keep clear of the bars lies under them,
+with or without `viewport-fit=cover`.
 
 ### The keyboard over the page (`androidResize: "none"`)
 
@@ -95,7 +118,7 @@ Keyboard.addListener('keyboardWillHide', () => {
 On Android 10 and earlier, `adjustNothing` hides the keyboard's height from the app completely (no event comes), so there the
 plugin reaches the same result in another way
 ([details](https://github.com/org-408/keyboard-tauri/blob/develop/docs/TECH-NOTES.md#android-10-and-earlier)). That needs
-`insetsHandling` to be `native` or `css`.
+`insetsHandling` to be anything but `disable`.
 
 ## Usage
 
@@ -120,7 +143,7 @@ on the event.
 
 - `PluginListenerHandle` is exported from `keyboard-tauri` (Capacitor exports it from `@capacitor/core`).
 - The configuration is in `tauri.conf.json`, and an unknown name in it stops the app at startup (a typo is found at once).
-- `androidResize` (above).
+- `androidResize` and `insetsHandling: "passthrough"` (above).
 - The style and the visibility of the system bars (`SystemBars.setStyle`, `show`, `hide`) are not part of this plugin.
 - Another plugin that also sets a window insets listener on the activity's decor view on Android conflicts with this one, as
   it does with `SystemBars`: a view has only one. The same goes for one that sets the padding of `android.R.id.content` for

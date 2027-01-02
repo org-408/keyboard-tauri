@@ -3,7 +3,7 @@ use serde::Deserialize;
 /// `plugins["keyboard-tauri"]` of `tauri.conf.json`. Every key is optional.
 ///
 /// The names, values and defaults are upstream's: `Keyboard` and the insets part of `SystemBars` in Capacitor's
-/// `capacitor.config`. Only `androidResize` is this plugin's own. The Swift and Kotlin plugins read the same JSON and
+/// `capacitor.config`. Only `androidResize` and the value `passthrough` are this plugin's own. The Swift and Kotlin plugins read the same JSON and
 /// handle an unknown value as upstream does; this type documents it and stops the app at startup on a wrong type or an
 /// unknown key.
 #[derive(Debug, Default, Clone, PartialEq, Deserialize)]
@@ -19,7 +19,8 @@ pub struct Config {
   /// `tauri.conf.json`, otherwise the page's) or `dom` (the background of the page's `body`)
   pub auto_backdrop_color: Option<String>,
   /// Android (`SystemBars`). Who keeps the page clear of the system bars and the keyboard: `native` (default), `css`
-  /// (also sets the `--safe-area-inset-*` variables) or `disable`
+  /// (also sets the `--safe-area-inset-*` variables), `disable`, or this plugin's own `passthrough` (the page itself, on
+  /// every WebView version, with those variables)
   pub insets_handling: Option<String>,
   /// Android (`SystemBars`). `cover` if the page has `viewport-fit=cover`: avoids a layout shift at startup
   pub initial_viewport_fit_value_hint: Option<String>,

@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * The insets half of Capacitor's SystemBars plugin (@capacitor/android 9.0.0), which {@code Keyboard.java} works with:
  * it sizes the page for the system bars and the keyboard, and {@code Keyboard.java} looks for this class by its name.
  * Left out: the style and the visibility of the bars (setStyle, show, hide, setAnimation), and their configuration.
- * The code is upstream's except for the line marked "keyboard-tauri".
+ * The code is upstream's except for the lines marked "keyboard-tauri".
  */
 @CapacitorPlugin
 public class SystemBars extends Plugin {
@@ -28,6 +28,7 @@ public class SystemBars extends Plugin {
     static final String INSETS_HANDLING_CSS = "css";
     static final String INSETS_HANDLING_DISABLE = "disable";
     static final String INSETS_HANDLING_NATIVE = "native";
+    static final String INSETS_HANDLING_PASSTHROUGH = "passthrough"; // keyboard-tauri: not upstream's (docs/TECH-NOTES.md)
 
     // https://issues.chromium.org/issues/40699457
     private static final int WEBVIEW_VERSION_WITH_SAFE_AREA_FIX = 140;
@@ -105,6 +106,7 @@ public class SystemBars extends Plugin {
         if (
             INSETS_HANDLING_CSS.equals(configuredInsetsHandling) ||
             INSETS_HANDLING_DISABLE.equals(configuredInsetsHandling) ||
+            INSETS_HANDLING_PASSTHROUGH.equals(configuredInsetsHandling) || // keyboard-tauri
             INSETS_HANDLING_NATIVE.equals(configuredInsetsHandling)
         ) {
             insetsHandling = configuredInsetsHandling;
@@ -129,7 +131,9 @@ public class SystemBars extends Plugin {
         View view = getActivity().getWindow().getDecorView();
 
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
-            boolean shouldPassthroughInsets = getWebViewMajorVersion() >= WEBVIEW_VERSION_WITH_SAFE_AREA_FIX && hasViewportCover;
+            boolean shouldPassthroughInsets =
+                INSETS_HANDLING_PASSTHROUGH.equals(insetsHandling) || // keyboard-tauri: whatever the WebView's version
+                getWebViewMajorVersion() >= WEBVIEW_VERSION_WITH_SAFE_AREA_FIX && hasViewportCover;
 
             Insets systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
@@ -202,6 +206,12 @@ public class SystemBars extends Plugin {
     }
 
     private void injectSafeAreaCSS(WindowInsetsCompat insets) {
+        // keyboard-tauri: the exact values; "css" below cuts them to whole pixels
+        if (INSETS_HANDLING_PASSTHROUGH.equals(insetsHandling)) {
+            bridge.setSafeAreaVariables(insets);
+            return;
+        }
+
         if (!INSETS_HANDLING_CSS.equals(insetsHandling)) {
             return;
         }

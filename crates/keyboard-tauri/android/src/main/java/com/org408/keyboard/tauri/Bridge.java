@@ -6,6 +6,8 @@ import android.os.Looper;
 import android.view.View;
 import android.webkit.WebView;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.WindowInsetsCompat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -77,6 +79,30 @@ public class Bridge {
         if (!"none".equals(config.getString("androidResize", "native"))) return imeHeight;
         float density = activity.getResources().getDisplayMetrics().density;
         return Math.max(0, imeHeight - Math.round(pageRoot(activity.getWindow().getDecorView()).getPaddingBottom() / density));
+    }
+
+    /**
+     * Not Capacitor's: the `--safe-area-inset-*` variables of `insetsHandling: "passthrough"`, in CSS pixels. Not cut to whole
+     * pixels as "css" does: on a density of 2.625 the page would end up to one pixel under the bar.
+     */
+    public void setSafeAreaVariables(WindowInsetsCompat insets) {
+        Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+        eval(safeAreaScript(bars, activity.getResources().getDisplayMetrics().density));
+    }
+
+    static String safeAreaScript(Insets bars, float density) {
+        return (
+            "(function (root) { if (!root) return; " + // the first insets can come before there is a document
+            safeAreaVariable("top", bars.top / density) +
+            safeAreaVariable("right", bars.right / density) +
+            safeAreaVariable("bottom", bars.bottom / density) +
+            safeAreaVariable("left", bars.left / density) +
+            "})(document.documentElement)"
+        );
+    }
+
+    private static String safeAreaVariable(String side, float value) {
+        return "root.style.setProperty('--safe-area-inset-" + side + "', '" + value + "px'); ";
     }
 
     public void addWebViewListener(WebViewListener webViewListener) {

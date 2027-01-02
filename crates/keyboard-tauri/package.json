@@ -1,6 +1,6 @@
 {
   "name": "keyboard-tauri",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The on-screen keyboard for Tauri 2 on iOS and Android: a port of @capacitor/keyboard",
   "license": "MIT AND Apache-2.0",
   "author": "org-408",
